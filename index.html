@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scarabaeidae Semiochemical Pathway Predictions</title>
+<style>
+  :root {
+    --r1: #1d6fa5; --r1-bg: #e6f1fb; --r1-mid: #378add;
+    --r2: #0f6e56; --r2-bg: #e1f5ee; --r2-mid: #1d9e75;
+    --r3: #854f0b; --r3-bg: #faeeda; --r3-mid: #ef9f27;
+    --gray: #5f5e5a; --border: #d3d1c7; --bg: #f8f7f3;
+    --card: #ffffff; --text: #2c2c2a; --muted: #888780;
+    --agree: #3b6d11; --disagree: #a32d2d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header {
+    background: #0a2a4a;
+    color: white;
+    padding: 2.5rem 2rem 2rem;
+    text-align: center;
+  }
+  header h1 { font-size: 1.6rem; font-weight: 600; line-height: 1.3; max-width: 700px; margin: 0 auto 0.5rem; }
+  header p { font-size: 0.9rem; opacity: 0.7; margin-top: 0.4rem; }
+  .header-meta { display: flex; justify-content: center; gap: 2rem; margin-top: 1.2rem; flex-wrap: wrap; }
+  .header-meta span { font-size: 0.8rem; opacity: 0.6; }
+  .header-meta strong { font-size: 1.1rem; opacity: 1; display: block; }
+
+  .legend {
+    display: flex; justify-content: center; gap: 1.2rem; padding: 1rem 2rem;
+    background: white; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+  }
+  .legend-item { display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; font-weight: 500; }
+  .badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 26px; height: 26px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;
+  }
+  .r1 { background: var(--r1-bg); color: var(--r1); }
+  .r2 { background: var(--r2-bg); color: var(--r2); }
+  .r3 { background: var(--r3-bg); color: var(--r3); }
+
+  .controls {
+    display: flex; gap: 0.8rem; padding: 1rem 1.5rem; flex-wrap: wrap;
+    background: var(--bg); border-bottom: 1px solid var(--border); align-items: center;
+  }
+  .controls input[type=text] {
+    flex: 1; min-width: 180px; padding: 0.45rem 0.8rem;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-size: 0.88rem; background: white; color: var(--text);
+    outline: none;
+  }
+  .controls input:focus { border-color: #378add; }
+  .filter-group { display: flex; gap: 0.4rem; }
+  .filter-btn {
+    padding: 0.4rem 0.9rem; border-radius: 8px; border: 1px solid var(--border);
+    background: white; font-size: 0.82rem; cursor: pointer; font-weight: 500;
+    transition: all 0.15s; color: var(--text);
+  }
+  .filter-btn.active { border-color: currentColor; }
+  .filter-btn.f-r1.active { background: var(--r1-bg); color: var(--r1); border-color: var(--r1-mid); }
+  .filter-btn.f-r2.active { background: var(--r2-bg); color: var(--r2); border-color: var(--r2-mid); }
+  .filter-btn.f-r3.active { background: var(--r3-bg); color: var(--r3); border-color: var(--r3-mid); }
+  .filter-btn.f-all.active { background: #0a2a4a; color: white; border-color: #0a2a4a; }
+  .count-label { font-size: 0.82rem; color: var(--muted); margin-left: auto; white-space: nowrap; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1rem; padding: 1.2rem 1.5rem;
+    max-width: 1400px; margin: 0 auto;
+  }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1rem 1.1rem 0.9rem;
+    transition: box-shadow 0.15s;
+  }
+  .card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+  .card-head { display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 0.8rem; }
+  .mol-id { font-size: 0.72rem; font-weight: 600; color: var(--muted); font-family: monospace;
+             background: var(--bg); padding: 2px 6px; border-radius: 5px; white-space: nowrap; margin-top: 2px; }
+  .mol-name { font-size: 0.88rem; font-weight: 500; line-height: 1.35; color: var(--text); }
+
+  .predictions { display: flex; flex-direction: column; gap: 0.5rem; }
+  .pred-row { display: flex; align-items: center; gap: 0.6rem; }
+  .pred-label { font-size: 0.72rem; color: var(--muted); width: 32px; flex-shrink: 0; font-weight: 600; }
+  .pred-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 30px; height: 22px; border-radius: 6px; font-size: 0.74rem; font-weight: 700;
+    padding: 0 6px; flex-shrink: 0;
+  }
+  .bar-wrap { flex: 1; display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+  .bar-seg { height: 100%; transition: width 0.3s; }
+  .bar-r1 { background: var(--r1-mid); }
+  .bar-r2 { background: var(--r2-mid); }
+  .bar-r3 { background: var(--r3-mid); }
+  .prob-labels { display: flex; gap: 0.3rem; }
+  .prob-val { font-size: 0.68rem; color: var(--muted); font-family: monospace; }
+
+  .divider { height: 1px; background: var(--border); margin: 0.6rem 0; }
+
+  .agree-row { display: flex; gap: 0.4rem; margin-top: 0.3rem; }
+  .agree-chip {
+    font-size: 0.68rem; font-weight: 600; padding: 2px 7px; border-radius: 5px;
+  }
+  .agree-chip.yes { background: #eaf3de; color: var(--agree); }
+  .agree-chip.no { background: #fcebeb; color: var(--disagree); }
+
+  .mlp-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+  .mlp-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+  .mlp-note { font-size: 0.68rem; color: var(--muted); margin-left: auto; }
+
+  .hidden { display: none !important; }
+
+  footer {
+    text-align: center; padding: 2rem 1rem 3rem;
+    font-size: 0.78rem; color: var(--muted);
+    border-top: 1px solid var(--border); margin-top: 1rem;
+  }
+  footer a { color: var(--r1); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 500px) {
+    .grid { grid-template-columns: 1fr; padding: 0.8rem; }
+    header h1 { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Biosynthetic Pathway Predictions for <em>Scarabaeidae</em> Semiochemicals</h1>
+  <p>46 molecules with unknown pathways classified by k-NN and k-NC from the distance matrix</p>
+  <div class="header-meta">
+    <div><strong>74%</strong><span>k-NN accuracy</span></div>
+    <div><strong>61%</strong><span>k-NC accuracy</span></div>
+    <div><strong>46</strong><span>molecules predicted</span></div>
+    <div><strong>3</strong><span>pathways (R1 · R2 · R3)</span></div>
+  </div>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><span class="badge r1">R1</span> Fatty acid pathway (Ac. graso)</div>
+  <div class="legend-item"><span class="badge r2">R2</span> Shikimic acid pathway (Ac. shikímico)</div>
+  <div class="legend-item"><span class="badge r3">R3</span> Acetic acid pathway (Ac. acético)</div>
+  <div class="legend-item" style="margin-left:1rem; color:var(--muted); font-size:0.8rem">
+    MLP = reference classifier &nbsp;·&nbsp; bars = class probabilities
+  </div>
+</div>
+
+<div class="controls">
+  <input type="text" id="search" placeholder="Search molecule name or ID…" oninput="applyFilters()">
+  <div class="filter-group">
+    <button class="filter-btn f-all active" onclick="setFilter('all', this)">All</button>
+    <button class="filter-btn f-r1" onclick="setFilter('R1', this)">R1</button>
+    <button class="filter-btn f-r2" onclick="setFilter('R2', this)">R2</button>
+    <button class="filter-btn f-r3" onclick="setFilter('R3', this)">R3</button>
+  </div>
+  <span class="count-label" id="countLabel">46 molecules</span>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<footer>
+  Universidad Nacional de Colombia · Grupo de Química Teórica ·
+  <a href="https://github.com/landinezh" target="_blank">github.com/landinezh</a><br>
+  <span style="margin-top:0.4rem; display:block">
+    Omar Landinez &amp; Edgar Eduardo Daza C. · 2026
+  </span>
+</footer>
+
+<script>
+const DATA = [{"id":"S004","name":"4-(2,6,6-Trimethyl-1-cyclohexenyl)-butan-2-one","mlp":"R3","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.4123,0.3215,0.2662]},{"id":"S009","name":"phenyl propionate","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.4981,0.3296,0.1723]},{"id":"S011","name":"(E)-3,7-Dimethyl-2,6-octadien-1-ol","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R1","knc_probs":[0.3918,0.3834,0.2249]},{"id":"S012","name":"1-Methoxy-4-vinylbenzene","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.5805,0.268,0.1516]},{"id":"S020","name":"Ethyl benzoate","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.4513,0.3609,0.1877]},{"id":"S021","name":"1-Methoxy-4-methylbenzene","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.4708,0.3493,0.1799]},{"id":"S022","name":"(E,E)-3,7,11-Trimethyl-2,6,10-dodecatrien-1-ol","mlp":"R3","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.4047,0.3241,0.2712]},{"id":"S023","name":"Ethyl 4-methyloctanoate","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R2","knc_probs":[0.3099,0.4505,0.2396]},{"id":"S028","name":"Ethyl 4-methylheptanoate","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R2","knc_probs":[0.3026,0.4751,0.2222]},{"id":"S029","name":"Ethyl 2,2-dimethyl-3-(2-methylpropenyl)-cyclopropanecarboxylate","mlp":"R1","knn":"R3","knn_probs":[0,0,1],"knc":"R1","knc_probs":[0.3992,0.3319,0.2689]},{"id":"S042","name":"3-Phenyl-2-propen-1-ol","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.455,0.3413,0.2037]},{"id":"S043","name":"(E)-3,7,11-Trimethyl-1,6,10-dodecatrien-3-ol","mlp":"R3","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.4061,0.3237,0.2702]},{"id":"S046","name":"(E)-2-Nonenal","mlp":"R1","knn":"R2","knn_probs":[0,1,0],"knc":"R2","knc_probs":[0.3532,0.4519,0.1949]},{"id":"S047","name":"Methyl benzoate","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.44,0.3771,0.1829]},{"id":"S048","name":"(R)-(Z)-5-(Dec-1-enyl)-oxacyclopentan-2-one","mlp":"R3","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.3713,0.3422,0.2865]},{"id":"S049","name":"Phenylmethanol","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R2","knc_probs":[0.3912,0.4027,0.206]},{"id":"S051","name":"Dibutyl phthalate","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.4317,0.3074,0.2609]},{"id":"S053","name":"2-Phenylethanol","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R1","knc_probs":[0.3999,0.3919,0.2082]},{"id":"S055","name":"(Z)-3-Hexenyl acetate","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R2","knc_probs":[0.323,0.5076,0.1694]},{"id":"S056","name":"Benzaldehyde","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R2","knc_probs":[0.3992,0.4076,0.1932]},{"id":"S057","name":"2-Phenylacetaldehyde","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.4553,0.3711,0.1737]},{"id":"S062","name":"Methyl (Z)-5-tetradecenoate","mlp":"R3","knn":"R2","knn_probs":[0,1,0],"knc":"R1","knc_probs":[0.3792,0.3377,0.2831]},{"id":"S064","name":"(Z)-7-Tetradecen-2-one","mlp":"R1","knn":"R2","knn_probs":[0,1,0],"knc":"R1","knc_probs":[0.4038,0.3442,0.252]},{"id":"S068","name":"2,6-Dimethyl-2,7-octadien-6-ol","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R1","knc_probs":[0.4008,0.3726,0.2266]},{"id":"S080","name":"1,2-Dimethoxybenzene","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.4882,0.3395,0.1723]},{"id":"S082","name":"2,6,6-Trimethylbicyclo[3.1.1]hept-2-ene","mlp":"R1","knn":"R3","knn_probs":[0,0,1],"knc":"R1","knc_probs":[0.354,0.3355,0.3105]},{"id":"S101","name":"Nonanal","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R2","knc_probs":[0.2966,0.4943,0.2091]},{"id":"S102","name":"(S)-Methyl 2-amino-3-methylbutanoate","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R2","knc_probs":[0.3535,0.4322,0.2143]},{"id":"S103","name":"(2S,3S)-Methyl 2-amino-3-methylpentanoate","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R2","knc_probs":[0.3509,0.4283,0.2208]},{"id":"S107","name":"N-Formyl L-isoleucine methyl ester","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R2","knc_probs":[0.3541,0.3647,0.2813]},{"id":"S109","name":"(S)-Methyl 2-amino-4-methylpentanoate","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R2","knc_probs":[0.3461,0.4362,0.2177]},{"id":"S112","name":"Butyl (E,E)-2,4-hexadienoate","mlp":"R1","knn":"R2","knn_probs":[0,1,0],"knc":"R1","knc_probs":[0.4476,0.3676,0.1849]},{"id":"S114","name":"Methoxybenzene","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.4104,0.4086,0.181]},{"id":"S116","name":"(E)-2-Hexenyl acetate","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R2","knc_probs":[0.3136,0.5168,0.1697]},{"id":"S118","name":"Tetradecan-2-one","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R2","knc_probs":[0.3448,0.3785,0.2767]},{"id":"S121","name":"(E)-4-(2,6,6-Trimethylcyclohex-2-enyl)-3-buten-2-one","mlp":"R3","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.4225,0.3207,0.2569]},{"id":"S122","name":"(Z,E)-3,7,11-Trimethyl-1,3,6,10-dodecatetraene","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.4001,0.3222,0.2777]},{"id":"S126","name":"(Z,Z)-9,12-Octadecadienoic acid","mlp":"R3","knn":"R3","knn_probs":[0,0,1],"knc":"R1","knc_probs":[0.3584,0.3238,0.3178]},{"id":"S129","name":"2,3-Dimethyl-7-oxabicyclo[1,2,2]heptane-2,3-dicarboxylic anhydride","mlp":"R1","knn":"R1","knn_probs":[1,0,0],"knc":"R1","knc_probs":[0.3479,0.3357,0.3164]},{"id":"S132","name":"Methyl 2-((1R,2R)-2-hexylcyclopropyl)-acetate","mlp":"R3","knn":"R3","knn_probs":[0,0,1],"knc":"R2","knc_probs":[0.3513,0.3563,0.2924]},{"id":"S134","name":"2,6-Dimethyl-5-heptenoic acid","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R2","knc_probs":[0.3649,0.3658,0.2693]},{"id":"S154","name":"2-Methyl-6-methylene-2,7-octadien-4-ol","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R1","knc_probs":[0.4219,0.3578,0.2202]},{"id":"S155","name":"(1S,5S)-4,6,6-Trimethylbicyclo[3.1.1]hept-3-en-2-ol","mlp":"R1","knn":"R3","knn_probs":[0,0,1],"knc":"R1","knc_probs":[0.3544,0.3361,0.3094]},{"id":"S158","name":"1-Phenylethanol","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R1","knc_probs":[0.4079,0.3867,0.2054]},{"id":"S160","name":"(R)-5-Methyl-2-(prop-1-en-2-yl)-hex-4-en-1-ol","mlp":"R2","knn":"R2","knn_probs":[0,1,0],"knc":"R1","knc_probs":[0.397,0.3684,0.2346]},{"id":"S161","name":"((1R,3S)-2,2,3,4-Tetramethylcyclopentyl)-methanol","mlp":"R3","knn":"R3","knn_probs":[0,0,1],"knc":"R2","knc_probs":[0.3324,0.355,0.3126]}];
+
+let activeFilter = 'all';
+
+function cls(r) { return r.toLowerCase(); }
+
+function probBar(probs) {
+  const total = probs.reduce((a,b)=>a+b,0)||1;
+  return `<div class="bar-wrap">
+    <div class="bar-seg bar-r1" style="width:${(probs[0]/total*100).toFixed(1)}%"></div>
+    <div class="bar-seg bar-r2" style="width:${(probs[1]/total*100).toFixed(1)}%"></div>
+    <div class="bar-seg bar-r3" style="width:${(probs[2]/total*100).toFixed(1)}%"></div>
+  </div>
+  <div class="prob-labels">
+    <span class="prob-val">${(probs[0]*100).toFixed(0)}%</span>
+    <span class="prob-val">${(probs[1]*100).toFixed(0)}%</span>
+    <span class="prob-val">${(probs[2]*100).toFixed(0)}%</span>
+  </div>`;
+}
+
+function renderCard(m) {
+  const knnAgree = m.knn === m.mlp;
+  const kncAgree = m.knc === m.mlp;
+  return `<div class="card" data-mlp="${m.mlp}" data-id="${m.id}" data-name="${m.name.toLowerCase()}">
+    <div class="card-head">
+      <span class="mol-id">${m.id}</span>
+      <span class="mol-name">${m.name}</span>
+    </div>
+    <div class="mlp-row">
+      <span class="mlp-label">MLP</span>
+      <span class="pred-badge ${cls(m.mlp)}">${m.mlp}</span>
+      <span class="mlp-note">reference</span>
+    </div>
+    <div class="divider"></div>
+    <div class="predictions">
+      <div class="pred-row">
+        <span class="pred-label">k-NN</span>
+        <span class="pred-badge ${cls(m.knn)}">${m.knn}</span>
+        ${probBar(m.knn_probs)}
+      </div>
+      <div class="pred-row">
+        <span class="pred-label">k-NC</span>
+        <span class="pred-badge ${cls(m.knc)}">${m.knc}</span>
+        ${probBar(m.knc_probs)}
+      </div>
+    </div>
+    <div class="agree-row" style="margin-top:0.6rem">
+      <span class="agree-chip ${knnAgree?'yes':'no'}">k-NN ${knnAgree?'✓ agrees':'✗ differs'}</span>
+      <span class="agree-chip ${kncAgree?'yes':'no'}">k-NC ${kncAgree?'✓ agrees':'✗ differs'}</span>
+    </div>
+  </div>`;
+}
+
+function applyFilters() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  const cards = document.querySelectorAll('.card');
+  let visible = 0;
+  cards.forEach(card => {
+    const matchFilter = activeFilter === 'all' || card.dataset.mlp === activeFilter;
+    const matchSearch = !q || card.dataset.id.toLowerCase().includes(q) || card.dataset.name.includes(q);
+    const show = matchFilter && matchSearch;
+    card.classList.toggle('hidden', !show);
+    if (show) visible++;
+  });
+  document.getElementById('countLabel').textContent = `${visible} molecule${visible!==1?'s':''}`;
+}
+
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+document.getElementById('grid').innerHTML = DATA.map(renderCard).join('');
+</script>
+</body>
+</html>
